@@ -1,0 +1,42 @@
+# bestgate: daily check (DNS, certificate days left). Written by `bestgate server install`.
+# Runs as root to read the certificate; it may write only its own log directory, and
+# has no capabilities, no secrets and no access to the daemon's state directory.
+[Unit]
+Description=bestgate daily check (DNS and certificate)
+Documentation=https://github.com/bestapps-ua/best-gate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=__NODE__ --disable-warning=ExperimentalWarning __BIN_SCRIPT__ server check
+TimeoutStartSec=120
+UMask=0027
+
+ReadWritePaths=__LOG_DIR__
+InaccessiblePaths=-__STATE_DIR__ -__ORIG_DIR__ -__ENV_FILE__ -__DAEMON_ENV_FILE__
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM

@@ -1,0 +1,40 @@
+{
+  "name": "@bestapps/bestgate",
+  "version": "0.1.1",
+  "description": "ngrok-style dev tunnels on your own server, built on frp: `bestgate 3000` gives https://<name>.<your domain>",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "bestgate": "bin/bestgate.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "install.sh",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.17"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bestapps-ua/best-gate.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "tunnel",
+    "frp",
+    "ngrok",
+    "localhost",
+    "dev"
+  ],
+  "dependencies": {
+    "@inquirer/prompts": "^8.8.1"
+  }
+}

@@ -1,0 +1,49 @@
+# bestgate: frps configuration, written by `bestgate server install`. Local edits are overwritten.
+#
+# frps renders this whole file as a Go template before parsing it, comments included.
+# The only three template expressions are the secrets below (auth token, dashboard
+# password, plugin secret). They are filled from the environment, which systemd loads
+# from /etc/bestgate/frps.env (root, 0600), so no secret is ever stored in this file.
+
+# Everything listens on loopback only; nginx is the only way in from outside.
+bindAddr = "127.0.0.1"
+bindPort = __CONTROL_PORT__
+proxyBindAddr = "127.0.0.1"
+vhostHTTPPort = __VHOST_PORT__
+subDomainHost = "__BASE_DOMAIN__"
+
+# KCP, QUIC, HTTPS vhost, tcpmux and the SSH gateway stay off: their ports are not set.
+# No TCP/UDP proxy can bind a port: the only allowed port is one frps itself already uses.
+allowPorts = [{ single = __VHOST_PORT__ }]
+
+auth.method = "token"
+auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
+# Heartbeats and work connections must carry the token too. Without NewWorkConns anyone
+# who knows a client's run_id could join its work-connection pool and receive visitors'
+# requests. frpc must list the same scopes (bestgate's client does).
+auth.additionalScopes = ["HeartBeats", "NewWorkConns"]
+
+# Dashboard API, used by the bestgate daemon to see traffic and open connections.
+webServer.addr = "127.0.0.1"
+webServer.port = __DASHBOARD_PORT__
+webServer.user = "admin"
+webServer.password = "{{ .Envs.FRP_DASHBOARD_PASSWORD }}"
+
+transport.maxPoolCount = 5
+# Explicit, so every client must Ping: with tcpMux the default would be no timeout,
+# and then idle sessions and revoked keys could never be cut off at the next Ping.
+transport.heartbeatTimeout = 90
+
+log.to = "console"
+log.level = "info"
+log.disablePrintColor = true
+
+# The bestgate daemon decides every login and every new tunnel. If it is down or
+# answers anything but 200, frps refuses the login or tunnel (fails closed).
+# frps authenticates to it with Basic auth taken from the user:password part of addr;
+# Go's HTTP client redacts that password in the errors frps logs.
+[[httpPlugins]]
+name = "bestgate"
+addr = "bestgate:{{ .Envs.BESTGATE_PLUGIN_SECRET }}@127.0.0.1:__DAEMON_PORT__"
+path = "/handler"
+ops = ["Login", "NewProxy", "CloseProxy", "Ping"]

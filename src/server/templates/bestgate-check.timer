@@ -1,0 +1,13 @@
+# bestgate: runs the daily check. Written by `bestgate server install`.
+[Unit]
+Description=bestgate daily check (DNS and certificate)
+
+[Timer]
+OnActiveSec=2min
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+Unit=__CHECK_UNIT__
+
+[Install]
+WantedBy=timers.target
