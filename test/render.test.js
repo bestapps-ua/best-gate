@@ -70,6 +70,7 @@ test('nginx site: escaped regex, listen address, limits, no default_server, pars
   // 3000 at once, then held up to connPerIp (300) more before nginx refuses
   assert.match(t, /limit_req zone=bestgate_req burst=3300 delay=3000;/);
   assert.match(t, /limit_conn bestgate_conn 300;/);
+  assert.equal((t.match(/keepalive_requests 100000;/g) || []).length, 1, 'tunnels block only');
   // control location: per-IP cap on control WebSockets plus the global cap (a location-level
   // limit_conn replaces the server's, so both must be listed there)
   const control = t.slice(t.indexOf('location = /~!frp {'), t.indexOf('location / {'));

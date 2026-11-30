@@ -74,6 +74,9 @@ server {
     client_max_body_size __MAX_BODY__;
     client_header_timeout 10s;
     client_body_timeout 30s;
+    # nginx closes a connection after 1000 requests by default. An unbundled dev page is
+    # that many in one load, and the browser then loses requests that were in flight.
+    keepalive_requests 100000;
     # Per client IP: __REQ_BURST__ requests above the rate are served at once. The next ones
     # are held and let through at the rate: a heavy page gets slower, it does not break.
     # 429 only when more than __CONN_PER_IP__ requests of one IP are already waiting.
