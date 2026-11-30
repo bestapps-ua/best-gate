@@ -286,6 +286,11 @@ test('install: a second run changes nothing and restarts nothing', async () => {
     assert.deepEqual(changes, [], outText(w));
     assert.match(outText(w), /nginx site unchanged: no reload/);
     assert.equal(JSON.parse(w.read(P.manifestFile)).entries.length, m1.entries.length);
+    // Node 24 names its main thread MainThread: ss shows that for the daemon, and it is still ours.
+    for (const l of w.state.listening) if (l.port === 724) l.proc = 'MainThread';
+    w.out.length = 0;
+    await install.run(['--yes'], { ctx: w.ctx() });
+    assert.match(outText(w), /OK\s+port 724 \(daemon\) is used by our node/);
   } finally { w.cleanup(); }
 });
 

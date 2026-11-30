@@ -17,7 +17,9 @@ export function loadServerConfig(ctx, file = P.configFile) {
 }
 
 // Which process name each of our ports should show in `ss -p`.
-const PORT_OWNERS = { control: 'frps', vhost: 'frps', dashboard: 'frps', daemon: 'node' };
+// Process names as ss prints them. Node 24 names its main thread MainThread, so ss shows
+// that for the daemon instead of node.
+const PORT_OWNERS = { control: ['frps'], vhost: ['frps'], dashboard: ['frps'], daemon: ['node', 'MainThread'] };
 const MAX_WALK = 50000;
 
 /**
@@ -186,7 +188,7 @@ export async function collectPlan(ctx, cfg) {
     const l = listening.filter((x) => x.port === port);
     if (port >= 1024) add('FAIL', `port ${port} (${k}) is not privileged: any local user could bind it while frps or the daemon restarts; use 1-1023`);
     else if (!l.length) add('OK', `port ${port} (${k}) is free`);
-    else if (frpsOurs && l.every((x) => x.process === PORT_OWNERS[k] && isLoopback(x.addr))) add('OK', `port ${port} (${k}) is used by our ${PORT_OWNERS[k]}`);
+    else if (frpsOurs && l.every((x) => PORT_OWNERS[k].includes(x.process) && isLoopback(x.addr))) add('OK', `port ${port} (${k}) is used by our ${PORT_OWNERS[k][0]}`);
     else add('FAIL', `port ${port} (${k}) is already used by ${l.map((x) => `${x.process || '?'} on ${x.addr}`).join(', ')}`);
   }
 
