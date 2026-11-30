@@ -29,7 +29,9 @@ webServer.port = __DASHBOARD_PORT__
 webServer.user = "admin"
 webServer.password = "{{ .Envs.FRP_DASHBOARD_PASSWORD }}"
 
-transport.maxPoolCount = 5
+# Work connections a client may keep ready (bestgate's client asks for 64). A page that
+# loads hundreds of files at once then finds connections waiting, not one round trip each.
+transport.maxPoolCount = 64
 # Explicit, so every client must Ping: with tcpMux the default would be no timeout,
 # and then idle sessions and revoked keys could never be cut off at the next Ping.
 transport.heartbeatTimeout = 90

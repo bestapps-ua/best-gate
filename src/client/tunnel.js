@@ -124,6 +124,9 @@ export function buildConfig({ serverAddr, serverPort = 443, protocol = 'wss', us
     // A dead connection is noticed after 30 s. frps keeps its own, longer timeout.
     'transport.heartbeatInterval = 10',
     'transport.heartbeatTimeout = 30',
+    // Work connections kept ready on the server, so a page that asks for hundreds of files
+    // at once does not wait a round trip for each. frps caps it (transport.maxPoolCount).
+    'transport.poolCount = 64',
     '',
     '[[proxies]]',
     `name = ${tomlString(name)}`,
@@ -146,6 +149,7 @@ export function buildConfig({ serverAddr, serverPort = 443, protocol = 'wss', us
 //   pkg/util/vhost/router.go:11  "router config conflict"; server/proxy/proxy.go:586 "... is already in use"
 //   client/proxy/proxy.go:240  "connect to local service [ip:port] error: ..."
 //   client/service.go:314  "login to the server failed: <server reason>..."
+//   client/control.go:153  "StartWorkConn contains error: work connection pool is full, discarding"
 //   client/control.go:272  "heartbeat timeout"
 //   client/service.go:369  "try to connect to server..."  (the start and every reconnect)
 //   client/service.go:380  "connect to server error: ..."  (each failed reconnect)
@@ -176,6 +180,9 @@ export function classifyLine(raw) {
   if (line.includes('start proxy success')) return { kind: 'ready' };
   if (line.includes('connect to local service')) return { kind: 'localdown' };
   if (/heartbeat timeout|connect to server error|try to connect to server/.test(line)) return { kind: 'dropped' };
+  // Not an error: frps asks for a spare work connection with every request and sends back
+  // the ones its pool has no room for (server/control.go:336).
+  if (line.includes('work connection pool is full')) return { kind: 'chatter' };
   if (/\[(W|E)\]/.test(line)) return { kind: 'error' };
   return { kind: 'chatter' };
 }
@@ -257,6 +264,7 @@ export async function run(argv) {
   let warnedLocal = false;
   let wasReady = false;
   let droppedAt = null; // time the connection to the server was lost, while it is down
+  let reasonShown = false; // frpc's own warning was printed for this outage
   const onLine = (line) => {
     if (!line.trim() || exitCode !== null) return;
     const c = classifyLine(line);
@@ -271,6 +279,7 @@ export async function run(argv) {
         if (droppedAt !== null) {
           console.log(`Tunnel is back after ${Math.round((Date.now() - droppedAt) / 1000)} s: ${url}`);
           droppedAt = null;
+          reasonShown = false;
           return;
         }
         wasReady = true;
@@ -296,7 +305,11 @@ export async function run(argv) {
           droppedAt = Date.now();
           console.warn(`Connection to the server lost at ${new Date().toLocaleTimeString()}. Requests to ${url} fail until it is back; reconnecting...`);
         }
-        if (opts.verbose) console.log(line);
+        // frpc's first warning of an outage says why (heartbeat timeout, DNS, refused...).
+        if (!reasonShown && /\[(W|E)\]/.test(line)) {
+          reasonShown = true;
+          console.warn(line.replace(ANSI, ''));
+        } else if (opts.verbose) console.log(line);
         return;
       case 'error':
         console.error(line.replace(ANSI, ''));

@@ -46,7 +46,7 @@ test('frps.toml: loopback only, plugin ops, heartbeat, auth scopes, exactly thre
   assert.match(t, /^webServer\.user = "admin"$/m);
   assert.match(t, /^webServer\.password = "\{\{ \.Envs\.FRP_DASHBOARD_PASSWORD \}\}"$/m);
   assert.match(t, /^transport\.heartbeatTimeout = 90$/m);
-  assert.match(t, /^transport\.maxPoolCount = \d+$/m);
+  assert.match(t, /^transport\.maxPoolCount = 64$/m);
   assert.match(t, /^addr = "bestgate:\{\{ \.Envs\.BESTGATE_PLUGIN_SECRET \}\}@127\.0\.0\.1:760"$/m);
   assert.match(t, /^path = "\/handler"$/m);
   assert.match(t, /^ops = \["Login", "NewProxy", "CloseProxy", "Ping"\]$/m);
@@ -66,9 +66,10 @@ test('nginx site: escaped regex, listen address, limits, no default_server, pars
   assert.doesNotMatch(code, /default_server|listen[^;]*:80\b|listen 80/);
   assert.match(t, /location = \/~!frp \{/);
   assert.match(t, /limit_req zone=bestgate_login burst=10 nodelay;/);
-  assert.match(t, /rate=50r\/s;/);
-  assert.match(t, /limit_req zone=bestgate_req burst=500 nodelay;/);
-  assert.match(t, /limit_conn bestgate_conn 150;/);
+  assert.match(t, /rate=200r\/s;/);
+  // 3000 at once, then held up to connPerIp (300) more before nginx refuses
+  assert.match(t, /limit_req zone=bestgate_req burst=3300 delay=3000;/);
+  assert.match(t, /limit_conn bestgate_conn 300;/);
   // control location: per-IP cap on control WebSockets plus the global cap (a location-level
   // limit_conn replaces the server's, so both must be listed there)
   const control = t.slice(t.indexOf('location = /~!frp {'), t.indexOf('location / {'));

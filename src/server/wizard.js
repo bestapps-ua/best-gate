@@ -84,7 +84,7 @@ export function summary(cfg) {
     `access expiry      ${cfg.accessExpiryDays} days after last use`,
     `tunnels per dev    ${cfg.maxTunnelsPerUser} (at most ${cfg.maxClientsPerUser} running clients)`,
     `bandwidth limit    ${cfg.bandwidthLimit} per second per tunnel`,
-    `nginx limits       ${cfg.nginx.reqPerSec} req/s (burst ${cfg.nginx.reqBurst}), ${cfg.nginx.connPerIp} connections per IP, ` +
+    `nginx limits       ${cfg.nginx.reqPerSec} req/s (${cfg.nginx.reqBurst} more at once, then slowed), ${cfg.nginx.connPerIp} connections per IP, ` +
       `${cfg.nginx.loginPerMin} logins/min, body ${cfg.nginx.maxBody}, ${cfg.nginx.controlConnPerIp} control connections per IP, ` +
       `${cfg.nginx.maxConnections} connections in all`,
     `check URLs         ${cfg.checkUrls.length ? cfg.checkUrls.join(', ') : '(none)'}`,
@@ -155,14 +155,14 @@ async function interview(p, start, ctx) {
 
   const d = DEFAULTS.nginx;
   const useDefaults = await p.confirm({
-    message: `Use the default nginx limits (${d.reqPerSec} req/s, burst ${d.reqBurst}, ${d.connPerIp} connections per IP, ` +
+    message: `Use the default nginx limits (${d.reqPerSec} req/s, ${d.reqBurst} more at once and then slowed, ${d.connPerIp} connections per IP, ` +
       `${d.loginPerMin} logins/min, body ${d.maxBody}, ${d.controlConnPerIp} control connections per IP, ${d.maxConnections} connections in all)?`,
     default: Object.keys(d).every((k) => a.nginx[k] === d[k]),
   });
   if (useDefaults) a.nginx = { ...d };
   else {
     await ask('nginx.reqPerSec', 'Requests per second per client IP:', intOr);
-    await ask('nginx.reqBurst', 'Burst size of extra requests:', intOr);
+    await ask('nginx.reqBurst', 'Requests above that rate served at once (more are slowed down, not refused):', intOr);
     await ask('nginx.connPerIp', 'Simultaneous connections per client IP:', intOr);
     await ask('nginx.loginPerMin', 'Control-channel logins per minute per client IP:', intOr);
     await ask('nginx.maxBody', 'Largest request body, like 100m, 512k or 1g:', lower);

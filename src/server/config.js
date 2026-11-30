@@ -39,10 +39,13 @@ export const DEFAULTS = Object.freeze({
   bandwidthLimit: '10MB',
   pollSeconds: 30,
   nginx: Object.freeze({
-    // Sized for a dev server that serves unbundled modules (a Vite page is ~250 requests).
-    // With HTTP/2 nginx counts every request in flight as a connection, and a browser
-    // opens up to 128 at once, so connPerIp has to be above that.
-    reqPerSec: 50, reqBurst: 500, connPerIp: 150, loginPerMin: 10, maxBody: '100m',
+    // Sized for a dev server that serves unbundled modules: one Vite page is 800 requests
+    // and more within a few seconds, and a reload repeats them.
+    // reqBurst requests above reqPerSec are served at once; more are held and let through
+    // at the rate; a client is refused only with connPerIp requests already waiting.
+    // With HTTP/2 nginx counts every request in flight as a connection, and a browser has
+    // up to 128 per connection: connPerIp leaves room for two (a reconnect during a load).
+    reqPerSec: 200, reqBurst: 3000, connPerIp: 300, loginPerMin: 10, maxBody: '100m',
     controlConnPerIp: 20, // open control WebSockets per client IP (an office NAT may hold several devs)
     maxConnections: 400, // all bestgate connections together, per server block: the nginx pool is shared
   }),

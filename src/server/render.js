@@ -118,6 +118,8 @@ export function templateVars(cfg, facts) {
       VHOST_PORT: c.ports.vhost,
       REQ_PER_SEC: c.nginx.reqPerSec,
       REQ_BURST: c.nginx.reqBurst,
+      // burst= is where nginx starts to refuse; delay= (REQ_BURST) is where it starts to hold.
+      REQ_BURST_TOTAL: c.nginx.reqBurst + c.nginx.connPerIp,
       CONN_PER_IP: c.nginx.connPerIp,
       CONTROL_CONN_PER_IP: c.nginx.controlConnPerIp,
       MAX_CONNECTIONS: c.nginx.maxConnections,

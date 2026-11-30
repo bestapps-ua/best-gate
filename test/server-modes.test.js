@@ -96,7 +96,7 @@ function world({ withCert = true, extraSites = {}, config = CFG } = {}) {
   const exec = (cmd, args) => {
     state.calls.push([cmd, ...args].join(' '));
     const [a0, a1] = args;
-    if (cmd === 'nginx' && a0 === '-v') return { code: 0, stdout: '', stderr: 'nginx version: nginx/1.28.0\n' };
+    if (cmd === 'nginx' && a0 === '-v') return { code: 0, stdout: '', stderr: `nginx version: nginx/${state.nginxVersion || '1.28.0'}\n` };
     if (cmd === 'nginx' && a0 === '-T') return state.nginxBroken ? { code: 1, stdout: '', stderr: 'emerg' } : ok(dump());
     if (cmd === 'nginx' && a0 === '-t') {
       const ours = fs.existsSync(path.join(root, '/etc/nginx/sites-enabled/zy-bestgate'));
@@ -482,6 +482,18 @@ test('plan: FAIL when unprivileged users may bind our ports (ip_unprivileged_por
     w.out.length = 0;
     fs.writeFileSync(w.disk(P.unprivPortSysctl), '725\n');
     assert.equal((await plan.run([], { ctx: w.ctx() })).fail, 0);
+  } finally { w.cleanup(); }
+});
+
+test('plan: FAIL on an nginx too old for "limit_req ... delay="', async () => {
+  const w = world();
+  try {
+    w.state.nginxVersion = '1.14.2';
+    await assert.rejects(plan.run([], { ctx: w.ctx() }), /check\(s\) failed/);
+    assert.match(outText(w), /FAIL\s+nginx 1\.14\.2 is too old: .*1\.15\.7/);
+    w.out.length = 0;
+    w.state.nginxVersion = '1.18.0';
+    assert.equal((await plan.run([], { ctx: w.ctx() })).fail, 0, outText(w));
   } finally { w.cleanup(); }
 });
 

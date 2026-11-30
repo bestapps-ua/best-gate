@@ -126,6 +126,9 @@ export async function collectPlan(ctx, cfg) {
   facts.nginxVersion = nginxVersion(v.stderr + v.stdout);
   add(facts.nginxVersion ? 'OK' : 'WARN', `nginx version ${facts.nginxVersion || 'unknown'}` +
     (facts.nginxVersion && versionAtLeast(facts.nginxVersion, '1.25.1') ? ' (per-server "http2 on;")' : ' (http2 left to the listen socket)'));
+  if (facts.nginxVersion && !versionAtLeast(facts.nginxVersion, '1.15.7')) {
+    add('FAIL', `nginx ${facts.nginxVersion} is too old: the request limit uses "limit_req ... delay=", which needs 1.15.7 or newer`);
+  }
   const dump = ctx.run('nginx', ['-T']);
   if (dump.code !== 0) {
     add('FAIL', `nginx -t fails right now, fix that first:\n${(dump.stderr || '').trim().split('\n').slice(-5).join('\n')}`);

@@ -74,7 +74,10 @@ server {
     client_max_body_size __MAX_BODY__;
     client_header_timeout 10s;
     client_body_timeout 30s;
-    limit_req zone=bestgate_req burst=__REQ_BURST__ nodelay;
+    # Per client IP: __REQ_BURST__ requests above the rate are served at once. The next ones
+    # are held and let through at the rate: a heavy page gets slower, it does not break.
+    # 429 only when more than __CONN_PER_IP__ requests of one IP are already waiting.
+    limit_req zone=bestgate_req burst=__REQ_BURST_TOTAL__ delay=__REQ_BURST__;
     limit_conn bestgate_conn __CONN_PER_IP__;
     limit_conn bestgate_total __MAX_CONNECTIONS__;
     limit_req_status 429;

@@ -20,6 +20,8 @@ test('config: wss default, env templates only, no secrets', () => {
   assert.match(t, /^transport\.tls\.useSystemCa = true$/m);
   assert.match(t, /^transport\.heartbeatInterval = 10$/m);
   assert.match(t, /^transport\.heartbeatTimeout = 30$/m);
+  assert.match(t, /^transport\.poolCount = 64$/m);
+  assert.ok(t.indexOf('transport.poolCount') < t.indexOf('[[proxies]]'), 'pool is a client setting, not a proxy one');
   assert.match(t, /^requestHeaders\.set\.x-forwarded-proto = "https"$/m);
   assert.ok(t.indexOf('requestHeaders') > t.indexOf('[[proxies]]'), 'header belongs to the proxy');
   assert.match(t, /^auth\.additionalScopes = \["HeartBeats", "NewWorkConns"\]$/m, 'must match frps');
@@ -142,6 +144,8 @@ test('classifyLine: ready, conflict, local down, errors, chatter', () => {
   assert.equal(classifyLine('[W] [client/control.go:272] heartbeat timeout').kind, 'dropped');
   assert.equal(classifyLine('[I] [client/service.go:369] [abcd] try to connect to server...').kind, 'dropped');
   assert.equal(classifyLine('[W] [client/x.go:1] something else went wrong').kind, 'error');
+  // frps sends back spare work connections it has no room for: noise, not an error
+  assert.equal(classifyLine('[E] [client/control.go:153] [abcd] StartWorkConn contains error: work connection pool is full, discarding').kind, 'chatter');
   assert.equal(classifyLine('[I] [client/service.go:389] [abcd] login to server success, get run id [x]').kind, 'chatter');
   assert.equal(classifyLine('\u001b[1;32m[I]\u001b[0m something').kind, 'chatter');
 });
